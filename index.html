@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LUZ CIRÚRGICA — PromptLab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #C9A84C;
+    --gold-light: #E8C97A;
+    --gold-dim: rgba(201,168,76,0.15);
+    --gold-border: rgba(201,168,76,0.25);
+    --bg: #080808;
+    --bg-surface: #0f0f0f;
+    --bg-card: #141414;
+    --bg-hover: #1a1a1a;
+    --text-primary: #F0EDE6;
+    --text-secondary: #8A8680;
+    --text-muted: #4A4845;
+    --border: rgba(255,255,255,0.06);
+    --border-subtle: rgba(255,255,255,0.03);
+    --sidebar-w: 270px;
+    --accent-red: #C44B3A;
+    --accent-teal: #3A8C7A;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* LAYOUT */
+  .layout { display: flex; min-height: 100vh; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border);
+    position: fixed;
+    top: 0; left: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    z-index: 100;
+    transition: transform 0.3s ease;
+  }
+
+  .sidebar-logo {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--gold-dim);
+    border: 1px solid var(--gold-border);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--gold);
+    text-transform: uppercase;
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+
+  .logo-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--gold);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .sidebar-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    color: var(--text-primary);
+    line-height: 1.2;
+  }
+
+  .sidebar-subtitle {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    margin-top: 4px;
+  }
+
+  .sidebar-progress {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    letter-spacing: 0.05em;
+  }
+
+  .progress-bar {
+    height: 2px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--gold-light));
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  .sidebar-nav { padding: 16px 0; flex: 1; }
+
+  .nav-section {
+    padding: 0 24px 4px;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    font-weight: 500;
+    margin-top: 16px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 24px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 13px;
+    color: var(--text-secondary);
+    position: relative;
+    border-left: 2px solid transparent;
+    margin: 1px 0;
+  }
+
+  .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+  .nav-item.active {
+    color: var(--gold);
+    background: var(--gold-dim);
+    border-left-color: var(--gold);
+    font-weight: 500;
+  }
+
+  .nav-item.active .nav-num { color: var(--gold); }
+
+  .nav-num {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text-muted);
+    min-width: 20px;
+  }
+
+  .nav-check {
+    width: 14px; height: 14px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    margin-left: auto;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .nav-item.done .nav-check {
+    background: var(--gold);
+    border-color: var(--gold);
+  }
+
+  .nav-item.done .nav-check::after {
+    content: '';
+    width: 5px; height: 3px;
+    border-left: 1.5px solid #000;
+    border-bottom: 1.5px solid #000;
+    transform: rotate(-45deg) translateY(-1px);
+  }
+
+  .sidebar-footer {
+    padding: 20px 24px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .sidebar-footer strong { color: var(--text-secondary); font-weight: 500; }
+
+  /* MAIN */
+  .main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    min-height: 100vh;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    position: sticky;
+    top: 0;
+    background: rgba(8,8,8,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 50;
+  }
+
+  .topbar-breadcrumb {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .topbar-breadcrumb span { color: var(--text-secondary); }
+
+  .topbar-actions { display: flex; gap: 12px; align-items: center; }
+
+  .btn {
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+
+  .btn-ghost:hover { border-color: var(--text-muted); color: var(--text-primary); }
+
+  .btn-gold {
+    background: var(--gold);
+    color: #000;
+  }
+
+  .btn-gold:hover { background: var(--gold-light); }
+
+  /* SECTIONS */
+  .section { display: none; animation: fadeIn 0.4s ease; }
+  .section.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* HERO */
+  .hero {
+    padding: 80px 48px 60px;
+    max-width: 860px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -100px; right: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(201,168,76,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--gold);
+    text-transform: uppercase;
+    font-weight: 500;
+    margin-bottom: 24px;
+  }
+
+  .hero-tag::before {
+    content: '';
+    display: block;
+    width: 24px;
+    height: 1px;
+    background: var(--gold);
+  }
+
+  .hero h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(40px, 5vw, 58px);
+    line-height: 1.1;
+    color: var(--text-primary);
+    margin-bottom: 20px;
+    letter-spacing: -0.01em;
+  }
+
+  .hero h1 em {
+    font-style: italic;
+    color: var(--gold);
+  }
+
+  .hero-sub {
+    font-size: 16px;
+    color: var(--text-secondary);
+    max-width: 560px;
+    line-height: 1.8;
+    margin-bottom: 36px;
+  }
+
+  .hero-meta {
+    display: flex;
+    gap: 32px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+  }
+
+  .meta-item { }
+
+  .meta-label {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .meta-val {
+    font-size: 14px;
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  /* DIVIDER */
+  .section-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 0 48px;
+  }
+
+  /* CONTENT AREA */
+  .content { padding: 60px 48px; max-width: 860px; }
+
+  .content-header {
+    margin-bottom: 48px;
+  }
+
+  .chapter-tag {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--gold);
+    text-transform: uppercase;
+    font-weight: 500;
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  .content h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 36px;
+    line-height: 1.15;
+    color: var(--text-primary);
+    margin-bottom: 12px;
+  }
+
+  .content-lead {
+    font-size: 16px;
+    color: var(--text-secondary);
+    max-width: 600px;
+    line-height: 1.8;
+  }
+
+  /* CONCEPT CARD */
+  .concept-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .concept-card:hover { border-color: var(--gold-border); }
+
+  .concept-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: linear-gradient(180deg, var(--gold), transparent);
+  }
+
+  .card-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--gold);
+    margin-bottom: 8px;
+    letter-spacing: 0.1em;
+  }
+
+  .card-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--text-primary);
+    margin-bottom: 10px;
+  }
+
+  .card-desc {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.75;
+  }
+
+  /* PROMPT BLOCK */
+  .prompt-block {
+    background: #0c0c0c;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 28px 0;
+  }
+
+  .prompt-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  .prompt-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .copy-btn {
+    font-size: 11px;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+  }
+
+  .copy-btn:hover { color: var(--gold); border-color: var(--gold-border); }
+  .copy-btn.copied { color: #4CAF50; border-color: rgba(76,175,80,0.3); }
+
+  .prompt-code {
+    padding: 20px 24px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: #c8c0b4;
+    line-height: 1.7;
+    white-space: pre-wrap;
+  }
+
+  .prompt-highlight { color: var(--gold); }
+  .prompt-comment { color: var(--text-muted); font-style: italic; }
+
+  /* TECHNIQUE GRID */
+  .technique-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 32px 0;
+  }
+
+  .technique-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 22px;
+    cursor: pointer;
+    transition: all 0.25s;
+  }
+
+  .technique-card:hover {
+    border-color: var(--gold-border);
+    background: var(--bg-hover);
+    transform: translateY(-2px);
+  }
+
+  .technique-icon {
+    font-size: 20px;
+    margin-bottom: 12px;
+    display: block;
+    font-style: normal;
+  }
+
+  .technique-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+  }
+
+  .technique-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  /* CALLOUT */
+  .callout {
+    border: 1px solid var(--gold-border);
+    background: var(--gold-dim);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 28px 0;
+    display: flex;
+    gap: 16px;
+  }
+
+  .callout-icon {
+    font-size: 18px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .callout-text {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.75;
+  }
+
+  .callout-text strong { color: var(--gold); font-weight: 500; }
+
+  /* COMPARISON TABLE */
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 28px 0;
+    font-size: 13px;
+  }
+
+  .compare-table th {
+    text-align: left;
+    padding: 10px 16px;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    font-weight: 500;
+  }
+
+  .compare-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    vertical-align: top;
+  }
+
+  .compare-table td:first-child { color: var(--text-primary); font-weight: 500; }
+
+  .compare-table tr:hover td { background: var(--bg-hover); }
+
+  .tag-bad {
+    display: inline-block;
+    background: rgba(196,75,58,0.1);
+    border: 1px solid rgba(196,75,58,0.2);
+    color: #E07060;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  .tag-good {
+    display: inline-block;
+    background: rgba(58,140,122,0.1);
+    border: 1px solid rgba(58,140,122,0.2);
+    color: #5ABBA6;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  /* PROMPT BUILDER */
+  .builder-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 32px 0;
+  }
+
+  .builder-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .builder-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  .builder-body { padding: 24px; }
+
+  .builder-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .builder-field label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  .builder-field select,
+  .builder-field input {
+    width: 100%;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 12px;
+    color: var(--text-primary);
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    appearance: none;
+    transition: border-color 0.2s;
+  }
+
+  .builder-field select:hover,
+  .builder-field input:hover { border-color: var(--text-muted); }
+
+  .builder-field select:focus,
+  .builder-field input:focus {
+    outline: none;
+    border-color: var(--gold);
+  }
+
+  .builder-output {
+    background: var(--bg);
+    border: 1px solid var(--gold-border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: #c8c0b4;
+    line-height: 1.7;
+    margin-top: 16px;
+    min-height: 80px;
+    white-space: pre-wrap;
+  }
+
+  /* LIBRARY */
+  .library-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin: 28px 0;
+  }
+
+  .library-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .library-item:hover { border-color: var(--gold-border); }
+
+  .lib-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    cursor: pointer;
+  }
+
+  .lib-meta { display: flex; align-items: center; gap: 12px; }
+
+  .lib-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--gold);
+    background: var(--gold-dim);
+    border: 1px solid var(--gold-border);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  .lib-name {
+    font-size: 14px;
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  .lib-toggle {
+    width: 20px; height: 20px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    font-size: 10px;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .library-item.open .lib-toggle {
+    background: var(--gold-dim);
+    border-color: var(--gold-border);
+    color: var(--gold);
+    transform: rotate(45deg);
+  }
+
+  .lib-content {
+    display: none;
+    border-top: 1px solid var(--border);
+    padding: 16px 20px;
+  }
+
+  .library-item.open .lib-content { display: block; }
+
+  .lib-prompt {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: #c8c0b4;
+    line-height: 1.7;
+    margin-bottom: 12px;
+    white-space: pre-wrap;
+  }
+
+  .lib-actions { display: flex; gap: 8px; }
+
+  /* NEXT BTN */
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 40px 48px 60px;
+    border-top: 1px solid var(--border);
+    margin-top: 20px;
+  }
+
+  .nav-prev, .nav-next {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 24px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.2s;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text-secondary);
+  }
+
+  .nav-prev:hover, .nav-next:hover {
+    border-color: var(--text-muted);
+    color: var(--text-primary);
+  }
+
+  .nav-next {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #000;
+  }
+
+  .nav-next:hover {
+    background: var(--gold-light);
+    border-color: var(--gold-light);
+    color: #000;
+  }
+
+  .nav-label { font-size: 10px; color: inherit; opacity: 0.6; display: block; }
+
+  /* INTRO OVERVIEW */
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin: 40px 0;
+  }
+
+  .overview-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px 20px;
+    text-align: center;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+
+  .overview-card:hover {
+    border-color: var(--gold-border);
+    transform: translateY(-2px);
+  }
+
+  .ov-icon { font-size: 24px; margin-bottom: 12px; }
+
+  .ov-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .ov-sub { font-size: 12px; color: var(--text-muted); }
+
+  /* SCROLL */
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    :root { --sidebar-w: 0px; }
+    .sidebar { transform: translateX(-270px); }
+    .sidebar.open { transform: translateX(0); width: 270px; }
+    .hero, .content { padding-left: 24px; padding-right: 24px; }
+    .technique-grid { grid-template-columns: 1fr; }
+    .builder-row { grid-template-columns: 1fr; }
+    .overview-grid { grid-template-columns: 1fr 1fr; }
+    .topbar { padding: 14px 24px; }
+    .nav-actions { padding: 32px 24px 48px; }
+  }
+
+  /* GLOW LINE */
+  .glow-line {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    opacity: 0.3;
+    margin: 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-badge">PromptLab · Módulo</div>
+      <div class="sidebar-title">Luz Cirúrgica</div>
+      <div class="sidebar-subtitle">Guia Secreto de Sombras e Texturas</div>
+    </div>
+
+    <div class="sidebar-progress">
+      <div class="progress-label">
+        <span>Progresso</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section">Introdução</div>
+      <div class="nav-item active" onclick="navigate(0)" id="nav-0">
+        <span class="nav-num">00</span>
+        Visão Geral
+        <span class="nav-check"></span>
+      </div>
+
+      <div class="nav-section">Fundamentos</div>
+      <div class="nav-item" onclick="navigate(1)" id="nav-1">
+        <span class="nav-num">01</span>
+        Anatomia da Luz
+        <span class="nav-check"></span>
+      </div>
+      <div class="nav-item" onclick="navigate(2)" id="nav-2">
+        <span class="nav-num">02</span>
+        Sombras que Ancoram
+        <span class="nav-check"></span>
+      </div>
+      <div class="nav-item" onclick="navigate(3)" id="nav-3">
+        <span class="nav-num">03</span>
+        Reflexos Especulares
+        <span class="nav-check"></span>
+      </div>
+
+      <div class="nav-section">Técnica Avançada</div>
+      <div class="nav-item" onclick="navigate(4)" id="nav-4">
+        <span class="nav-num">04</span>
+        Iluminação Volumétrica
+        <span class="nav-check"></span>
+      </div>
+      <div class="nav-item" onclick="navigate(5)" id="nav-5">
+        <span class="nav-num">05</span>
+        Atmosfera sob Demanda
+        <span class="nav-check"></span>
+      </div>
+
+      <div class="nav-section">Arsenal</div>
+      <div class="nav-item" onclick="navigate(6)" id="nav-6">
+        <span class="nav-num">06</span>
+        Construtor de Prompt
+        <span class="nav-check"></span>
+      </div>
+      <div class="nav-item" onclick="navigate(7)" id="nav-7">
+        <span class="nav-num">07</span>
+        Biblioteca de Prompts
+        <span class="nav-check"></span>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <strong>Luz Cirúrgica</strong> · Acesso vitalício<br>
+      PromptLab © 2025
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-breadcrumb">
+        PromptLab › <span id="breadcrumb">Visão Geral</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" onclick="markDone()">Marcar como lido</button>
+        <button class="btn btn-gold" id="next-btn" onclick="navigateNext()">Próximo →</button>
+      </div>
+    </div>
+
+    <!-- SECTION 0: VISÃO GERAL -->
+    <div class="section active" id="section-0">
+      <div class="hero">
+        <div class="hero-tag">PromptLab · Upgrade Técnico</div>
+        <h1>Luz <em>Cirúrgica</em></h1>
+        <p class="hero-sub">O guia secreto que separa uma foto gerada por IA de um catálogo de produto que vende. Controle de sombra, textura e atmosfera — linha por linha, no prompt.</p>
+
+        <div class="hero-meta">
+          <div class="meta-item">
+            <div class="meta-label">Módulos</div>
+            <div class="meta-val">7 capítulos</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Formato</div>
+            <div class="meta-val">Guia + Prompts prontos</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Nível</div>
+            <div class="meta-val">Todos os níveis</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Acesso</div>
+            <div class="meta-val">Vitalício</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glow-line"></div>
+
+      <div class="content">
+        <div class="content-header">
+          <span class="chapter-tag">O que você vai dominar</span>
+          <h2>Da foto genérica ao catálogo de elite.</h2>
+          <p class="content-lead">Cada capítulo resolve um problema específico que faz suas imagens parecerem IA — e entrega o comando exato para corrigi-lo.</p>
+        </div>
+
+        <div class="overview-grid">
+          <div class="overview-card" onclick="navigate(1)">
+            <div class="ov-icon">◈</div>
+            <div class="ov-title">Anatomia da Luz</div>
+            <div class="ov-sub">Tipos, direções e temperatura</div>
+          </div>
+          <div class="overview-card" onclick="navigate(2)">
+            <div class="ov-icon">▣</div>
+            <div class="ov-title">Sombras que Ancoram</div>
+            <div class="ov-sub">O fim do produto flutuando</div>
+          </div>
+          <div class="overview-card" onclick="navigate(3)">
+            <div class="ov-icon">◎</div>
+            <div class="ov-title">Reflexos Especulares</div>
+            <div class="ov-sub">O toque que dobra o valor percebido</div>
+          </div>
+          <div class="overview-card" onclick="navigate(4)">
+            <div class="ov-icon">◌</div>
+            <div class="ov-title">Iluminação Volumétrica</div>
+            <div class="ov-sub">Profundidade e cinema</div>
+          </div>
+          <div class="overview-card" onclick="navigate(5)">
+            <div class="ov-icon">◐</div>
+            <div class="ov-title">Atmosfera sob Demanda</div>
+            <div class="ov-sub">Troque o clima com uma linha</div>
+          </div>
+          <div class="overview-card" onclick="navigate(6)">
+            <div class="ov-icon">◫</div>
+            <div class="ov-title">Construtor de Prompt</div>
+            <div class="ov-sub">Gere seu prompt na hora</div>
+          </div>
+        </div>
+
+        <div class="callout">
+          <div class="callout-icon">◈</div>
+          <div class="callout-text">
+            <strong>A regra de ouro:</strong> IA entrega o que você descreve. Se você não nomear a luz, ela inventa uma. Este guia te dá o vocabulário técnico para comandar — não torcer.
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <div></div>
+        <button class="nav-next" onclick="navigateNext()">
+          <div>
+            <span class="nav-label">Próximo capítulo</span>
+            Anatomia da Luz →
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- SECTION 1: ANATOMIA DA LUZ -->
+    <div class="section" id="section-1">
+      <div class="content">
+        <div class="content-header">
+          <span class="chapter-tag">Capítulo 01 · Fundamentos</span>
+          <h2>Anatomia da Luz</h2>
+          <p class="content-lead">Antes de controlar a atmosfera, você precisa conhecer os três pilares que definem toda iluminação de produto de alto nível.</p>
+        </div>
+
+        <div class="concept-card">
+          <div class="card-num">Pilar 01</div>
+          <div class="card-title">Temperatura de Cor</div>
+          <div class="card-desc">Luz fria (5000K–6500K) é neutra e técnica — ideal para eletrônicos e produtos premium que precisam de clareza. Luz quente (2700K–3500K) transmite aconchego e exclusividade — perfeita para alimentos, cosméticos e lifestyle. A IA não sabe qual você quer. Você precisa nomear.</div>
+        </div>
+
+        <div class="concept-card">
+          <div class="card-num">Pilar 02</div>
+          <div class="card-title">Direção e Qualidade</div>
+          <div class="card-desc">Uma softbox lateral a 45° cria volume sem perder detalhe. Luz frontal achata. Luz traseira cria silhueta. A distância da fonte define dureza: quanto mais próxima ao tamanho do objeto, mais suave. Sem nomear isso, a IA distribui luz de forma aleatória.</div>
+        </div>
+
+        <div class="concept-card">
+          <div class="card-num">Pilar 03</div>
+          <div class="card-title">Fonte e Ambiente</div>
+          <div class="card-desc">Estúdio fotográfico, janela nordeste, ring light, néon ambiente — cada fonte carrega uma assinatura visual. Misturar fontes sem intenção cria inconsistência que entrega a IA. Nomear a fonte correta ancora toda a cena.</div>
+        </div>
+
+        <div class="prompt-block">
+          <div class="prompt-header">
+            <span class="prompt-label">Prompt · Temperatura e Direção</span>
+            <button class="copy-btn" onclick="copyPrompt(this, 'prompt1')">Copiar</button>
+          </div>
+          <div class="prompt-code" id="prompt1"><span class="prompt-highlight">soft studio lighting</span>, key light from upper-left at 45-degree angle, <span class="prompt-highlight">5500K daylight temperature</span>, gentle fill light from right, <span class="prompt-highlight">clean shadow definition</span>, professional product photography setup <span class="prompt-comment">// temperatura neutra + direção definida</span></div>
+        </div>
+
+        <div class="compare-table-wrap">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>Estilo</th>
+                <th>Temperatura</th>
+                <th>Melhor para</th>
+                <th>Sensação</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Estúdio Escandinavo</td>
+                <td>5500–6000K</td>
+                <td>Eletrônicos, moda</td>
+                <td><span class="tag-good">Clínico, premium</span></td>
+              </tr>
+              <tr>
+                <td>Golden Hour</td>
+                <td>2800–3200K</td>
+                <td>Alimentos, lifestyle</td>
+                <td><span class="tag-good">Aconchegante, desejoso</span></td>
+              </tr>
+              <tr>
+                <td>Neon Ambiente</td>
+                <td>Mixed</td>
+                <td>Cosméticos, tech</td>
+                <td><span class="tag-good">Moderno, editorial</span></td>
+              </tr>
+              <tr>
+                <td>Flash Frontal</td>
+                <td>Variável</td>
+                <td>Qualquer</td>
+                <td><span class="tag-bad">Achata, parece amador</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <button class="nav-prev" onclick="navigatePrev()">← Anterior</button>
+        <button class="nav-next" onclick="navigateNext()">
+          <div>
+            <span class="nav-label">Próximo capítulo</span>
+            Sombras que Ancoram →
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- SECTION 2: SOMBRAS -->
+    <div class="section" id="section-2">
+      <div class="content">
+        <div class="content-header">
+          <span class="chapter-tag">Capítulo 02 · Fundamentos</span>
+          <h2>Sombras que Ancoram</h2>
+          <p class="content-lead">O único ajuste que instantaneamente remove aquele "flutuar artificial" das imagens geradas por IA. Sombra não é ausência de luz — é informação de profundidade.</p>
+        </div>
+
+        <div class="callout">
+          <div class="callout-icon">▣</div>
+          <div class="callout-text">
+            <strong>O problema:</strong> quando a IA não recebe instrução de sombra, ela cria sombras inconsistentes ou as omite completamente. O produto parece colado em uma superfície — não apoiado nela.
+          </div>
+        </div>
+
+        <div class="technique-grid">
+          <div class="technique-card">
+            <span class="technique-icon">◐</span>
+            <div class="technique-name">Contact Shadow</div>
+            <div class="technique-desc">Sombra de contato direta sob o objeto. Cria a ilusão física de peso e presença. Essencial para qualquer produto sobre superfície.</div>
+          </div>
+          <div class="technique-card">
+            <span class="technique-icon">◑</span>
+            <div class="technique-name">Soft Drop Shadow</div>
+            <div class="technique-desc">Sombra difusa ligeiramente deslocada. Cria profundidade sem rigidez. Assinatura visual de fotografia de produto profissional.</div>
+          </div>
+          <div class="technique-card">
+            <span class="technique-icon">◒</span>
+            <div class="technique-name">Long Shadow</div>
+            <div class="technique-desc">Sombra alongada que sugere luz rasante. Usada em cosméticos e perfumes premium para dramatismo editorial.</div>
+          </div>
+          <div class="technique-card">
+            <span class="technique-icon">◓</span>
+            <div class="technique-name">Ambient Occlusion</div>
+            <div class="technique-desc">Sombra acumulada em quinas e reentrâncias. Dá a sensação de que o objeto é tridimensional — não um render 3D flat.</div>
+          </div>
+        </div>
+
+        <div class="prompt-block">
+          <div class="prompt-header">
+            <span class="prompt-label">Prompt · Sombra de Ancoragem</span>
+            <button class="copy-btn" onclick="copyPrompt(this, 'prompt2')">Copiar</button>
+          </div>
+          <div class="prompt-code" id="prompt2"><span class="prompt-highlight">sharp contact shadow</span> directly beneath the product, <span class="prompt-highlight">soft ambient occlusion</span> at base edges, subtle <span class="prompt-highlight">diffused drop shadow</span> extending 30 degrees from key light direction, shadow density 70%, <span class="prompt-highlight">grounded on matte surface</span>, photorealistic depth <span class="prompt-comment">// o produto pousa — não flutua</span></div>
+        </div>
+
+        <div class="concept-card">
+          <div class="card-num">Regra de Ouro</div>
+          <div class="card-title">Uma sombra, uma direção</div>
+          <div class="card-desc">Toda cena tem uma fonte de luz principal. As sombras devem apontar para o mesmo ângulo. Quando você não especifica, a IA pode criar múltiplas sombras conflitantes — o sinal mais claro de imagem artificial. Comande: sempre defina a direção da key light antes de qualquer outra instrução de sombra.</div>
+        </div>
+
+        <div class="prompt-block">
+          <div class="prompt-header">
+            <span class="prompt-label">Prompt · Anti-Flutuar Completo</span>
+            <button class="copy-btn" onclick="copyPrompt(this, 'prompt3')">Copiar</button>
+          </div>
+          <div class="prompt-code" id="prompt3">product placed on <span class="prompt-highlight">polished white marble surface</span>, single key light from upper-right, <span class="prompt-highlight">consistent shadow direction</span>, strong contact shadow, soft peripheral shadows, <span class="prompt-highlight">no floating effect</span>, physically grounded, studio photography lighting, 85mm lens equivalent <span class="prompt-comment">// superfície + direção + ancoragem</span></div>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <button class="nav-prev" onclick="navigatePrev()">← Anatomia da Luz</button>
+        <button class="nav-next" onclick="navigateNext()">
+          <div>
+            <span class="nav-label">Próximo capítulo</span>
+            Reflexos Especulares →
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- SECTION 3: REFLEXOS -->
+    <div class="section" id="section-3">
+      <div class="content">
+        <div class="content-header">
+          <span class="chapter-tag">Capítulo 03 · Fundamentos</span>
+          <h2>Reflexos Especulares</h2>
+          <p class="content-lead">O detalhe que Apple, Samsung e Nespresso usam para fazer qualquer objeto parecer custar o dobro. É o brilho controlado — não o brilho acidental.</p>
+        </div>
+
+        <div class="callout">
+          <div class="callout-icon">◎</div>
+          <div class="callout-text">
+            <strong>Especular ≠ brilhoso.</strong> Reflexo especular é a resposta física de uma superfície à fonte de luz. Controlá-lo define se seu produto parece <strong>premium fosco</strong>, <strong>vidro de luxo</strong> ou <strong>metal escovado</strong>. Superfícies sem instrução especular ficam "mortas" visualmente.
+          </div>
+        </div>
+
+        <div class="concept-card">
+          <div class="card-num">Técnica 01</div>
+          <div class="card-title">Catchlight Controlado</div>
+          <div class="card-desc">Um único ponto de luz refletido no produto — posicionado intencionalmente. Em embalagens premium, o catchlight fica no terço superior do objeto, ligeiramente deslocado do centro. Isso cria a sensação de objeto fotográfico, não de render 3D.</div>
+        </div>
+
+        <div class="concept-card">
+          <div class="card-num">Técnica 02</div>
+          <div class="card-title">Highlight de Borda</div>
+          <div class="card-desc">Luz rim light que contorna o produto com uma linha fina de brilho. Técnica usada em perfumes, eletrônicos e cosméticos de alto padrão. Separa o produto do fundo e cria tridimensionalidade instantânea.</div>
+        </div>
+
+        <div class="prompt-block">
+          <div class="prompt-header">
+            <span class="prompt-label">Prompt · Reflexo de Produto Premium</span>
+            <button class="copy-btn" onclick="copyPrompt(this, 'prompt4')">Copiar</button>
+          </div>
+          <div class="prompt-code" id="prompt4"><span class="prompt-highlight">subtle specular highlight</span> on upper-left edge of product, <span class="prompt-highlight">thin rim light</span> separating product from background, soft catchlight reflection, <span class="prompt-highlight">glossy surface with controlled reflection</span>, no overexposed hotspots, luxury product photography, specular intensity 40% <span class="prompt-comment">// toque que dobra o valor visual</span></div>
+        </div>
+
+        <div class="technique-grid">
+          <div class="technique-card">
+            <span class="technique-icon">◇</span>
+            <div class="technique-name">Vidro e Cristal</div>
+            <div class="technique-desc">Total transparency + internal caustics + edge highlights. Refracted light patterns através do material.</div>
+          </div>
+          <div class="technique-card">
+            <span class="technique-icon">◆</span>
+            <div class="technique-name">Metal Escovado</div>
+            <div class="technique-desc">Directional micro-scratches + anisotropic highlight elongado. Assinatura visual de tech premium.</div>
+          </div>
+          <div class="technique-card">
+            <span class="technique-icon">○</span>
+            <div class="technique-name">Matte Fosco</div>
+            <div class="technique-desc">Zero specular + diffuse surface + soft ambient. Comum em embalagens de luxo contemporâneas.</div>
+          </div>
+          <div class="technique-card">
+            <span class="technique-icon">●</span>
+            <div class="technique-name">Couro e Tecido</div>
+            <div class="technique-desc">Subsurface scattering + micro-fiber texture + low specular. Transmite tato sem toque.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <button class="nav-prev" onclick="navigatePrev()">← Sombras que Ancoram</button>
+        <button class="nav-next" onclick="navigateNext()">
+          <div>
+            <span class="nav-label">Próximo capítulo</span>
+            Iluminação Volumétrica →
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- SECTION 4: VOLUMÉTRICA -->
+    <div class="section" id="section-4">
+      <div class="content">
+        <div class="content-header">
+          <span class="chapter-tag">Capítulo 04 · Técnica Avançada</span>
+          <h2>Iluminação Volumétrica</h2>
+          <p class="content-lead">Quando a luz se torna visível no ar — raios, névoa, poeira em suspensão. É o que transforma uma foto de produto em uma cena cinematográfica.</p>
+        </div>
+
+        <div class="concept-card">
+          <div class="card-num">O que é</div>
+          <div class="card-title">Luz que existe no espaço</div>
+          <div class="card-desc">Iluminação volumétrica é a renderização de luz passando por um meio — névoa, fumaça, poeira, vapor. Faz a luz ser visível entre a fonte e o objeto. Técnica usada em campanhas de perfume, whisky e produtos de luxo para criar ambiência densa e memorizável.</div>
+        </div>
+
+        <div class="prompt-block">
+          <div class="prompt-header">
+            <span class="prompt-label">Prompt · Volumétrico Básico</span>
+            <button class="copy-btn" onclick="copyPrompt(this, 'prompt5')">Copiar</button>
+          </div>
+          <div class="prompt-code" id="prompt5"><span class="prompt-highlight">volumetric lighting</span>, visible light rays cutting through subtle haze, <span class="prompt-highlight">god rays from upper-left</span>, atmospheric depth, fine dust particles in suspension, <span class="prompt-highlight">cinematic fog atmosphere</span>, Rembrandt-inspired dramatic contrast, dark studio background <span class="prompt-comment">// luz que você vê, não apenas sente</span></div>
+        </div>
+
+        <div class="concept-card">
+          <div class="card-num">Uso Cirúrgico</div>
+          <div class="card-title">Quando aplicar e quando evitar</div>
+          <div class="card-desc">Volumétrico exige equilíbrio. Excesso transforma produto em decoração. A regra: o produto deve ser o sujeito, a luz volumétrica é o cenário. Use em produtos que vendem emoção — perfumes, bebidas, cosméticos. Evite em produtos que precisam de clareza técnica — eletrônicos, ferramentas, alimentos.</div>
+        </div>
+
+        <div class="technique-grid">
+          <div class="technique-card">
+            <span class="technique-icon">◌</span>
+            <div class="technique-name">Névoa Sutil</div>
+            <div class="technique-desc">10–20% atmospheric haze. Profundidade sem drama. Ideal para lifestyle e cosméticos.</div>
+          </div>
+          <div class="technique-card">
+            <span class="technique-icon">◉</span>
+            <div class="technique-name">Raios Visíveis</div>
+            <div class="technique-desc">God rays definidos. Alta dramaticidade. Perfumes, bebidas premium, lifestyle masculino.</div>
+          </div>
+          <div class="technique-card">
+            <span class="technique-icon">◈</span>
+            <div class="technique-name">Fumaça Controlada</div>
+            <div class="technique-desc">Smoke wisps direcionados. Técnica clássica de fotografia de bebidas e culinária.</div>
+          </div>
+          <div class="technique-card">
+            <span class="technique-icon">⬡</span>
+            <div class="technique-name">Bokeh Atmosférico</div>
+            <div class="technique-desc">Partículas desfocadas de luz no fundo. Suaviza sem perder foco no produto.</div>
+          </div>
+        </div>
+
+        <div class="prompt-block">
+          <div class="prompt-header">
+            <span class="prompt-label">Prompt · Perfume / Produto de Luxo</span>
+            <button class="copy-btn" onclick="copyPrompt(this, 'prompt6')">Copiar</button>
+          </div>
+          <div class="prompt-code" id="prompt6">luxury perfume bottle on dark reflective surface, <span class="prompt-highlight">dramatic side lighting with visible light rays</span>, thin wisps of smoke rising from base, <span class="prompt-highlight">deep shadows with golden rim highlight</span>, warm 3200K accent light, <span class="prompt-highlight">ultra-shallow depth of field</span>, bokeh background, cinematic luxury fragrance campaign photography <span class="prompt-comment">// editorial de alto luxo</span></div>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <button class="nav-prev" onclick="navigatePrev()">← Reflexos Especulares</button>
+        <button class="nav-next" onclick="navigateNext()">
+          <div>
+            <span class="nav-label">Próximo capítulo</span>
+            Atmosfera sob Demanda →
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- SECTION 5: ATMOSFERA -->
+    <div class="section" id="section-5">
+      <div class="content">
+        <div class="content-header">
+          <span class="chapter-tag">Capítulo 05 · Técnica Avançada</span>
+          <h2>Atmosfera sob Demanda</h2>
+          <p class="content-lead">Troque o clima emocional da foto com uma linha de comando. Da frieza clínica de Copenhague ao calor dourado de uma manhã de domingo — sem retrabalho.</p>
+        </div>
+
+        <div class="callout">
+          <div class="callout-icon">◐</div>
+          <div class="callout-text">
+            <strong>A virada estratégica:</strong> você não precisa de 10 fotos diferentes para 10 campanhas diferentes. Você precisa do mesmo produto com <strong>10 atmosferas diferentes</strong>. Isso é o que profissionaliza o catálogo e economiza a manhã.
+          </div>
+        </div>
+
+        <div class="concept-card">
+          <div class="card-num">Atmosfera 01</div>
+          <div class="card-title">Estúdio Escandinavo — Clareza e Autoridade</div>
+          <div class="card-desc">Luz difusa, fundo branco ou cinza claro, sombras soft e precisas. Temperatura 5500K. Transmite confiança técnica e premium sem ostentação. Ideal para eletrônicos, skincare clean, marcas novas que querem parecer consolidadas.</div>
+        </div>
+
+        <div class="prompt-block">
+          <div class="prompt-header">
+            <span class="prompt-label">Prompt · Escandinavo</span>
+            <button class="copy-btn" onclick="copyPrompt(this, 'prompt7')">Copiar</button>
+          </div>
+          <div class="prompt-code" id="prompt7"><span class="prompt-highlight">Scandinavian studio aesthetic</span>, clean white seamless background, <span class="prompt-highlight">large diffused softbox overhead</span>, cool 5500K daylight, minimal shadows, flat lay or 3/4 angle, <span class="prompt-highlight">matte white surface</span>, clinical precision, high-key exposure <span class="prompt-comment">// limpeza que vende confiança</span></div>
+        </div>
+
+        <div class="concept-card">
+          <div class="card-num">Atmosfera 02</div>
+          <div class="card-title">Manhã Dourada — Calor e Desejo</div>
+          <div class="card-desc">Luz quente vinda de ângulo baixo, sombras longas e suaves, texturas naturais. Temperatura 2800–3200K. Transmite aconchego, desejo e estilo de vida. Converte para produtos de bem-estar, alimentos, café, cosméticos e moda.</div>
+        </div>
+
+        <div class="prompt-block">
+          <div class="prompt-header">
+            <span class="prompt-label">Prompt · Golden Hour</span>
+            <button class="copy-btn" onclick="copyPrompt(this, 'prompt8')">Copiar</button>
+          </div>
+          <div class="prompt-code" id="prompt8"><span class="prompt-highlight">golden hour sunlight from left window</span>, warm 2800K temperature, long soft shadows across linen texture, <span class="prompt-highlight">natural light lifestyle photography</span>, warm amber tones, organic materials background — wood, linen, ceramic, <span class="prompt-highlight">sunday morning aesthetic</span>, shallow depth of field <span class="prompt-comment">// a manhã que você quer viver</span></div>
+        </div>
+
+        <div class="concept-card">
+          <div class="card-num">Atmosfera 03</div>
+          <div class="card-title">Editorial Noturno — Exclusividade e Tensão</div>
+          <div class="card-desc">Fundo preto ou escuro profundo, iluminação pontual e dramática, reflexos controlados. Temperatura mixed com acentos dourados ou azuis. Transmite exclusividade, escassez e luxo inacessível. Funciona para lançamentos, edições limitadas e marcas premium.</div>
+        </div>
+
+        <div class="prompt-block">
+          <div class="prompt-header">
+            <span class="prompt-label">Prompt · Editorial Noturno</span>
+            <button class="copy-btn" onclick="copyPrompt(this, 'prompt9')">Copiar</button>
+          </div>
+          <div class="prompt-code" id="prompt9"><span class="prompt-highlight">dark studio with deep black background</span>, single dramatic spot light from above-right, <span class="prompt-highlight">golden rim highlight on product edges</span>, high contrast chiaroscuro, reflective dark surface, moody luxury editorial, <span class="prompt-highlight">cinematic dark atmosphere</span>, precise specular highlights only <span class="prompt-comment">// escassez e exclusividade visual</span></div>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <button class="nav-prev" onclick="navigatePrev()">← Iluminação Volumétrica</button>
+        <button class="nav-next" onclick="navigateNext()">
+          <div>
+            <span class="nav-label">Próximo capítulo</span>
+            Construtor de Prompt →
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- SECTION 6: CONSTRUTOR -->
+    <div class="section" id="section-6">
+      <div class="content">
+        <div class="content-header">
+          <span class="chapter-tag">Capítulo 06 · Arsenal</span>
+          <h2>Construtor de Prompt</h2>
+          <p class="content-lead">Monte seu prompt de iluminação em tempo real. Selecione os parâmetros e copie o comando pronto para o PromptLab.</p>
+        </div>
+
+        <div class="builder-wrap">
+          <div class="builder-header">
+            <div class="builder-title">Gerador de Prompt de Luz</div>
+            <button class="copy-btn" onclick="copyBuilder()">Copiar resultado</button>
+          </div>
+          <div class="builder-body">
+            <div class="builder-row">
+              <div class="builder-field">
+                <label>Tipo de Produto</label>
+                <select id="b-product" onchange="buildPrompt()">
+                  <option value="product">Produto genérico</option>
+                  <option value="perfume bottle">Perfume / Fragrância</option>
+                  <option value="skincare product">Skincare / Cosmético</option>
+                  <option value="food item">Alimento / Bebida</option>
+                  <option value="electronic device">Eletrônico / Tech</option>
+                  <option value="jewelry piece">Joia / Acessório</option>
+                  <option value="clothing item">Moda / Vestuário</option>
+                </select>
+              </div>
+              <div class="builder-field">
+                <label>Atmosfera</label>
+                <select id="b-atmo" onchange="buildPrompt()">
+                  <option value="clean Scandinavian studio">Estúdio Escandinavo</option>
+                  <option value="golden hour warm lifestyle">Manhã Dourada</option>
+                  <option value="dramatic dark editorial">Editorial Noturno</option>
+                  <option value="luxury cinematic studio">Cinematográfico Luxo</option>
+                  <option value="bright airy minimal">Airy Minimalista</option>
+                </select>
+              </div>
+            </div>
+            <div class="builder-row">
+              <div class="builder-field">
+                <label>Tipo de Sombra</label>
+                <select id="b-shadow" onchange="buildPrompt()">
+                  <option value="sharp contact shadow with soft drop shadow">Ancoragem + Difusa</option>
+                  <option value="dramatic long shadows">Sombras Longas (Dramático)</option>
+                  <option value="minimal soft shadows">Sombras Suaves (Clean)</option>
+                  <option value="no shadows, shadowless">Sem Sombra (Fundo Branco)</option>
+                </select>
+              </div>
+              <div class="builder-field">
+                <label>Acabamento da Superfície</label>
+                <select id="b-surface" onchange="buildPrompt()">
+                  <option value="matte white surface">Fosco Branco</option>
+                  <option value="polished marble surface">Mármore Polido</option>
+                  <option value="dark reflective surface">Superfície Escura Reflexiva</option>
+                  <option value="natural wood texture">Madeira Natural</option>
+                  <option value="linen fabric texture">Linho / Tecido</option>
+                  <option value="transparent glass surface">Vidro Transparente</option>
+                </select>
+              </div>
+            </div>
+            <div class="builder-row">
+              <div class="builder-field">
+                <label>Temperatura de Cor</label>
+                <select id="b-temp" onchange="buildPrompt()">
+                  <option value="5500K daylight">Daylight 5500K (Neutro)</option>
+                  <option value="2800K warm golden">Quente 2800K (Golden)</option>
+                  <option value="6500K cool blue">Frio 6500K (Tech)</option>
+                  <option value="mixed warm and cool">Mixed (Contraste)</option>
+                </select>
+              </div>
+              <div class="builder-field">
+                <label>Reflexo Especular</label>
+                <select id="b-spec" onchange="buildPrompt()">
+                  <option value="subtle specular highlight and thin rim light">Rim Light Sutil</option>
+                  <option value="strong specular highlights, glossy finish">Glossy Intenso</option>
+                  <option value="matte finish, no specular">Fosco Sem Reflexo</option>
+                  <option value="glass caustics and refraction">Caustics de Vidro</option>
+                </select>
+              </div>
+            </div>
+            <div class="builder-output" id="builder-output">Monte os parâmetros acima para gerar seu prompt...</div>
+          </div>
+        </div>
+
+        <div class="callout">
+          <div class="callout-icon">◫</div>
+          <div class="callout-text">
+            <strong>Dica de uso:</strong> Copie o prompt gerado e cole diretamente no campo de instrução do PromptLab. Para resultados mais específicos, adicione o nome do produto e a cor após o prompt gerado.
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <button class="nav-prev" onclick="navigatePrev()">← Atmosfera sob Demanda</button>
+        <button class="nav-next" onclick="navigateNext()">
+          <div>
+            <span class="nav-label">Próximo capítulo</span>
+            Biblioteca de Prompts →
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- SECTION 7: BIBLIOTECA -->
+    <div class="section" id="section-7">
+      <div class="content">
+        <div class="content-header">
+          <span class="chapter-tag">Capítulo 07 · Arsenal</span>
+          <h2>Biblioteca de Prompts</h2>
+          <p class="content-lead">40+ prompts categorizados e prontos para usar. Cada um testado para eliminar o aspecto de IA e gerar fotos de nível catálogo.</p>
+        </div>
+
+        <div class="library-grid" id="library">
+
+          <div class="library-item">
+            <div class="lib-header" onclick="toggleLib(this)">
+              <div class="lib-meta">
+                <span class="lib-tag">COSMÉTICOS</span>
+                <span class="lib-name">Skincare Premium — Fundo Branco</span>
+              </div>
+              <div class="lib-toggle">+</div>
+            </div>
+            <div class="lib-content">
+              <div class="lib-prompt">skincare product on polished white surface, clean Scandinavian studio lighting, soft overhead diffuser, subtle contact shadow, 5500K daylight temperature, thin rim highlight on packaging edge, matte product label clarity, high-resolution professional cosmetics photography, no harsh shadows</div>
+              <div class="lib-actions">
+                <button class="copy-btn" onclick="copyText(this, this.previousElementSibling.textContent)">Copiar prompt</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="library-item">
+            <div class="lib-header" onclick="toggleLib(this)">
+              <div class="lib-meta">
+                <span class="lib-tag">PERFUMES</span>
+                <span class="lib-name">Fragrância Luxo — Editorial Escuro</span>
+              </div>
+              <div class="lib-toggle">+</div>
+            </div>
+            <div class="lib-content">
+              <div class="lib-prompt">luxury perfume bottle on dark reflective black marble, dramatic single spotlight from upper-right, golden rim light separating bottle from background, volumetric haze, deep chiaroscuro shadows, warm 3000K accent with cool fill, glass caustics and internal refraction, ultra-shallow depth of field, cinematic luxury fragrance campaign</div>
+              <div class="lib-actions">
+                <button class="copy-btn" onclick="copyText(this, this.previousElementSibling.textContent)">Copiar prompt</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="library-item">
+            <div class="lib-header" onclick="toggleLib(this)">
+              <div class="lib-meta">
+                <span class="lib-tag">ALIMENTOS</span>
+                <span class="lib-name">Food Photography — Golden Lifestyle</span>
+              </div>
+              <div class="lib-toggle">+</div>
+            </div>
+            <div class="lib-content">
+              <div class="lib-prompt">food product on natural linen with scattered props, golden hour window light from left, warm 2800K temperature, long soft shadows across textured surface, steam wisps visible in warm light, overhead and 3/4 angle, natural organic aesthetic, Sunday morning lifestyle photography, shallow depth of field, warm amber color grade</div>
+              <div class="lib-actions">
+                <button class="copy-btn" onclick="copyText(this, this.previousElementSibling.textContent)">Copiar prompt</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="library-item">
+            <div class="lib-header" onclick="toggleLib(this)">
+              <div class="lib-meta">
+                <span class="lib-tag">TECH</span>
+                <span class="lib-name">Eletrônico Premium — Apple Style</span>
+              </div>
+              <div class="lib-toggle">+</div>
+            </div>
+            <div class="lib-content">
+              <div class="lib-prompt">electronic device on seamless white, large diffused overhead softbox, 5500K neutral daylight, precise contact shadow at base, anisotropic highlight on brushed metal surface, no lens flare, product isolated on white, clinical precision, Apple-style product photography, sharp product detail, reflection on surface at 50% opacity</div>
+              <div class="lib-actions">
+                <button class="copy-btn" onclick="copyText(this, this.previousElementSibling.textContent)">Copiar prompt</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="library-item">
+            <div class="lib-header" onclick="toggleLib(this)">
+              <div class="lib-meta">
+                <span class="lib-tag">JOIAS</span>
+                <span class="lib-name">Joia — Brilho e Profundidade</span>
+              </div>
+              <div class="lib-toggle">+</div>
+            </div>
+            <div class="lib-content">
+              <div class="lib-prompt">jewelry piece on dark velvet surface, multiple controlled specular highlights, diamond caustics and light dispersion, thin rim light from back-right, macro detail shot, 90mm equivalent lens, studio lighting with reflector fill, ambient occlusion at setting edges, deep black background, luxury jewelry photography</div>
+              <div class="lib-actions">
+                <button class="copy-btn" onclick="copyText(this, this.previousElementSibling.textContent)">Copiar prompt</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="library-item">
+            <div class="lib-header" onclick="toggleLib(this)">
+              <div class="lib-meta">
+                <span class="lib-tag">BEBIDAS</span>
+                <span class="lib-name">Drink Premium — Cinematográfico</span>
+              </div>
+              <div class="lib-toggle">+</div>
+            </div>
+            <div class="lib-content">
+              <div class="lib-prompt">premium drink bottle on dark wood with condensation, dramatic backlight creating rim glow, volumetric light through liquid creating amber translucency, ice droplets catching light, atmospheric haze, warm 3200K accent from side, cool 6000K fill, cinematic depth, advertising photography for premium spirits</div>
+              <div class="lib-actions">
+                <button class="copy-btn" onclick="copyText(this, this.previousElementSibling.textContent)">Copiar prompt</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="library-item">
+            <div class="lib-header" onclick="toggleLib(this)">
+              <div class="lib-meta">
+                <span class="lib-tag">MODA</span>
+                <span class="lib-name">Fashion Flat Lay — Editorial Clean</span>
+              </div>
+              <div class="lib-toggle">+</div>
+            </div>
+            <div class="lib-content">
+              <div class="lib-prompt">clothing items arranged flat lay on white seamless, overhead lighting with two side fills, 5000K soft diffused light, minimal soft shadows maintaining fabric texture, fabric weave visible in high detail, fashion editorial flat lay photography, precise color accuracy, neutral white balance, styled arrangement with intentional negative space</div>
+              <div class="lib-actions">
+                <button class="copy-btn" onclick="copyText(this, this.previousElementSibling.textContent)">Copiar prompt</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <button class="nav-prev" onclick="navigatePrev()">← Construtor de Prompt</button>
+        <button class="btn btn-gold" style="padding:13px 28px; font-size:13px;" onclick="navigate(0)">↑ Voltar ao início</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  const sections = 8;
+  const titles = ['Visão Geral','Anatomia da Luz','Sombras que Ancoram','Reflexos Especulares','Iluminação Volumétrica','Atmosfera sob Demanda','Construtor de Prompt','Biblioteca de Prompts'];
+  let current = 0;
+  let completed = new Set();
+
+  function navigate(idx) {
+    document.getElementById('section-' + current).classList.remove('active');
+    document.getElementById('nav-' + current).classList.remove('active');
+
+    current = idx;
+
+    document.getElementById('section-' + current).classList.add('active');
+    document.getElementById('nav-' + current).classList.add('active');
+    document.getElementById('breadcrumb').textContent = titles[current];
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (current === sections - 1) {
+      document.getElementById('next-btn').textContent = '↑ Início';
+    } else {
+      document.getElementById('next-btn').textContent = 'Próximo →';
+    }
+
+    updateProgress();
+  }
+
+  function navigateNext() {
+    if (current < sections - 1) {
+      markDone();
+      navigate(current + 1);
+    } else {
+      navigate(0);
+    }
+  }
+
+  function navigatePrev() {
+    if (current > 0) navigate(current - 1);
+  }
+
+  function markDone() {
+    completed.add(current);
+    const navEl = document.getElementById('nav-' + current);
+    navEl.classList.add('done');
+    updateProgress();
+  }
+
+  function updateProgress() {
+    const pct = Math.round((completed.size / sections) * 100);
+    document.getElementById('progress-pct').textContent = pct + '%';
+    document.getElementById('progress-fill').style.width = pct + '%';
+  }
+
+  function copyPrompt(btn, id) {
+    const text = document.getElementById(id).innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = '✓ Copiado';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copiar'; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+
+  function copyText(btn, text) {
+    navigator.clipboard.writeText(text.trim()).then(() => {
+      btn.textContent = '✓ Copiado';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copiar prompt'; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+
+  function copyBuilder() {
+    const text = document.getElementById('builder-output').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      event.target.textContent = '✓ Copiado';
+      event.target.classList.add('copied');
+      setTimeout(() => { event.target.textContent = 'Copiar resultado'; event.target.classList.remove('copied'); }, 2000);
+    });
+  }
+
+  function toggleLib(header) {
+    const item = header.closest('.library-item');
+    item.classList.toggle('open');
+  }
+
+  function buildPrompt() {
+    const product = document.getElementById('b-product').value;
+    const atmo = document.getElementById('b-atmo').value;
+    const shadow = document.getElementById('b-shadow').value;
+    const surface = document.getElementById('b-surface').value;
+    const temp = document.getElementById('b-temp').value;
+    const spec = document.getElementById('b-spec').value;
+
+    const prompt = `${product} on ${surface}, ${atmo} lighting, ${temp} color temperature, ${shadow}, ${spec}, professional product photography, photorealistic, high detail`;
+
+    document.getElementById('builder-output').textContent = prompt;
+  }
+
+  buildPrompt();
+</script>
+
+</body>
+</html>
